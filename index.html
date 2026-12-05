@@ -57,8 +57,18 @@ function render(data) {
   const wrap = document.getElementById("app");
   document.getElementById("gen").textContent = fmt(data.generatedAt || new Date());
   const projects = (data.projects || []).slice();
-  if (!projects.length) { wrap.innerHTML = '<div class="empty">还没有发布记录。</div>'; return; }
-  wrap.innerHTML = projects.map(p => {
+  const protos = (data.prototypes || []).slice();
+  if (!projects.length && !protos.length) { wrap.innerHTML = '<div class="empty">还没有发布记录。</div>'; return; }
+  const protoHtml = protos.length ? `<section class="proj">
+      <h2>可交互原型</h2>
+      <div class="meta">直接点开就能试，不用装 App</div>
+      ${protos.map(x => `<div class="card"><div class="body">
+        <div class="row"><span class="ver">${esc(x.title)}</span><span class="time">${esc(x.updated || "")}</span></div>
+        <div class="notes">${esc(x.desc || "")}</div>
+        <div class="links"><a class="dl" href="${esc(x.file)}">打开原型</a></div>
+      </div></div>`).join("")}
+    </section>` : "";
+  wrap.innerHTML = protoHtml + projects.map(p => {
     const rels = (p.releases || []).slice().sort((a, b) => (b.time || "").localeCompare(a.time || ""));
     return `<section class="proj">
       <h2>${esc(p.name)}</h2>

@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>评分 App 优化 · 可交互原型 v4</title>
+<style>
+:root{--page:#fff;--surface:#f3f4f6;--ink:#111827;--ink2:#374151;--muted:#6b7280;--faint:#9ca3af;--line:#e5e7eb;--line2:#d1d5db;--brand:#10b981;--deep:#047857;--posw:#ecfdf5;--shadow:rgba(15,23,42,.12);--big:#059669}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font-family:inherit;cursor:pointer;background:none;border:0;color:inherit;text-align:inherit}
+svg{flex:none}
+.embed .eh svg,.entry svg{width:15px;height:15px;display:inline-block}
+button:focus-visible{outline:2px solid var(--deep);outline-offset:2px}
+body{font-family:-apple-system,"system-ui","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;background:#eef0f3;color:#111827}
+.shell{display:flex;align-items:flex-start;min-height:100vh}
+.rail{width:248px;flex:none;padding:24px 16px;background:#fff;border-right:1px solid var(--line);position:sticky;top:0;height:100vh;overflow-y:auto}
+.rail h1{font-size:15px;line-height:1.4}
+.rail .ver{display:inline-block;font-size:11px;font-weight:700;color:var(--deep);background:var(--posw);border-radius:5px;padding:2px 6px;margin-top:8px}
+.rail .note{font-size:12px;color:var(--muted);line-height:1.65;margin-top:11px}
+.rail nav{margin-top:16px;display:flex;flex-direction:column;gap:2px}
+.rail nav button{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:9px;font-size:13px;color:var(--ink2);width:100%;transition:background .12s}
+.rail nav button:hover{background:var(--surface)}
+.rail nav button.on{background:var(--ink);color:#fff;font-weight:600}
+.rail nav .no{font-size:11px;font-variant-numeric:tabular-nums;opacity:.55;width:18px;flex:none}
+.rail nav .grp{font-size:11px;font-weight:700;color:var(--faint);letter-spacing:.04em;margin:13px 0 3px 10px}
+.rail .foot{margin-top:20px;padding-top:13px;border-top:1px solid var(--surface);font-size:11px;color:var(--faint);line-height:1.7}
+.rail .foot b{color:var(--ink2)}
+.main{flex:1;min-width:0;padding:24px 26px 70px;display:flex;gap:30px;align-items:flex-start;flex-wrap:wrap}
+.stagewrap{flex:none}
+.cap{width:390px;margin-bottom:9px}
+.cap h2{font-size:16px;font-weight:700;display:flex;align-items:center;gap:7px}
+.cap .no{font-size:10px;font-weight:700;color:#fff;background:var(--ink);border-radius:5px;padding:2px 6px;font-variant-numeric:tabular-nums}
+.cap p{font-size:12px;color:#4b5563;line-height:1.6;margin-top:5px}
+.notes{width:320px;flex:none;padding-top:42px}
+.notes .box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:11px}
+.notes h3{font-size:12px;font-weight:700;margin-bottom:7px;display:flex;align-items:center;gap:6px}
+.notes h3 i{width:3px;height:12px;border-radius:2px;background:var(--brand);flex:none}
+.notes ul{font-size:12px;color:#4b5563;line-height:1.75;padding-left:15px}
+.notes li{margin-bottom:3px}
+.notes .warn h3 i{background:#f59e0b}
+.notes .risk h3 i{background:#ef4444}
+.notes .quote{font-size:12px;color:var(--deep);background:var(--posw);border-radius:8px;padding:9px 11px;line-height:1.6;margin-top:8px}
+.phone{width:390px;height:800px;background:var(--page);border-radius:32px;box-shadow:0 18px 46px rgba(15,23,42,.16);overflow:hidden;position:relative;display:flex;flex-direction:column;color:var(--ink);border:1px solid var(--line)}
+.statusbar{flex:none;height:26px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:11px;font-weight:600}
+.tabnum{font-variant-numeric:tabular-nums}
+.navbar{flex:none;height:50px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;position:relative;background:rgba(255,255,255,.86);backdrop-filter:blur(24px);border-bottom:1px solid var(--line);z-index:5}
+.navbar .back{position:absolute;left:4px;width:44px;height:44px;display:flex;align-items:center;justify-content:center}
+.navbar .count{position:absolute;right:14px;font-size:12px;color:var(--muted);font-weight:500}
+.segs{position:absolute;left:14px;right:14px;bottom:-1px;display:flex;gap:3px}
+.segs i{flex:1;height:2px;border-radius:1px;background:var(--line);transition:background .25s}
+.segs i.seen{background:var(--line2)}
+.segs i.voted{background:var(--brand)}
+.segs i.cur{background:var(--ink)}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden}
+.slide{position:absolute;inset:0;display:flex;flex-direction:column;transition:transform .42s cubic-bezier(.2,.8,.2,1);background:var(--page)}
+.scroll{flex:1;min-height:0;overflow-y:auto}
+.cover{height:170px;position:relative;overflow:hidden;background:linear-gradient(135deg,#cbd5e1,#94a3b8)}
+.cover .img{position:absolute;inset:0;background-size:cover;background-position:center 22%}
+.cover .top{position:absolute;inset:0 0 auto 0;height:84px;background:linear-gradient(to bottom,rgba(0,0,0,.38),transparent)}
+.cover .bot{position:absolute;inset:auto 0 0 0;height:120px;background:linear-gradient(to top,#fff,rgba(255,255,255,.7),transparent)}
+.cover .meta{position:absolute;top:10px;left:22px;right:22px;display:flex;justify-content:space-between;color:#fff;font-size:11px;font-weight:600;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+.dot{width:5px;height:5px;border-radius:50%;display:inline-block;flex:none}
+.dot.pos{background:var(--brand)} .dot.neg{background:var(--muted)}
+.pbody{padding:0 22px 20px;margin-top:-28px;position:relative}
+.title{font-size:21px;line-height:1.36;font-weight:700;letter-spacing:-.01em}
+.sides{display:flex;gap:9px;margin-top:15px}
+.opt{flex:1;min-width:0;min-height:50px;border-radius:12px;border:1.5px solid var(--line2);color:var(--ink2);font-size:14px;font-weight:700;padding:8px;text-align:center;transition:transform .1s,border-color .15s,background .15s}
+.opt:active{transform:scale(.97)}
+.opt.picked.neg{border-color:var(--muted);background:var(--surface);color:var(--ink)}
+.opt.picked.pos{border-color:var(--brand);background:var(--posw);color:var(--deep)}
+.opt.dim{opacity:.45}
+.lean{margin-top:12px;display:none}
+.lean .lh{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);align-items:center}
+.lean .lh button{color:var(--ink2);font-weight:600;min-height:44px;padding:0 4px;margin:-14px -4px}
+.lean .lv{display:flex;gap:6px;margin-top:4px}
+.lean .lv button{flex:1;height:42px;border-radius:11px;border:1.5px solid var(--line2);font-size:16px;font-weight:700;color:var(--ink2);font-variant-numeric:tabular-nums;transition:background .1s,border-color .1s}
+.lean .lv button.fill{border-color:currentColor}
+.hint{font-size:12px;color:var(--muted);margin-top:10px;text-align:center;line-height:1.5}
+.reveal{display:none;margin-top:16px;animation:pop .32s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.score{display:grid;grid-template-columns:1fr auto 1fr;align-items:end}
+.score .lab{font-size:13px;font-weight:700;line-height:1.35}
+.score .lab.neg{color:var(--muted)} .score .lab.pos{color:var(--deep);text-align:right}
+.score .num{font-size:44px;font-weight:800;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin-top:6px}
+.score .num.neg{color:#4b5563} .score .num.pos{color:var(--big);text-align:right}
+.score .pct{font-size:12px;color:var(--muted);padding:0 5px 6px}
+.score .cnt{font-size:11px;color:var(--muted);margin-top:5px;font-variant-numeric:tabular-nums}
+.score .cnt.pos{text-align:right}
+.bbar{display:flex;gap:1px;height:7px;border-radius:999px;overflow:hidden;background:var(--line);margin-top:11px}
+.bbar .n{background:rgba(107,114,128,.7);transition:flex .5s ease}
+.bbar .p{background:var(--brand);transition:flex .5s ease}
+.mine{font-size:13px;color:var(--ink2);margin-top:10px;line-height:1.5}
+.mine b.neg{color:var(--ink)} .mine b.pos{color:var(--deep)}
+.camp{margin-top:12px;display:flex;flex-direction:column;gap:7px;font-size:13px;color:var(--ink2)}
+.camp .ct{font-size:11px;color:var(--muted)}
+.camp .cr{display:flex;align-items:center;gap:8px}
+.team{width:15px;height:15px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;color:#fff}
+.camp .cr b{font-variant-numeric:tabular-nums}
+.gate{font-size:11px;color:var(--muted);margin-top:7px;line-height:1.5}
+.op{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.op .oh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+.op .oh .lk{margin-left:auto;color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums}
+.op .ot{font-size:15px;line-height:1.6;margin-top:5px}
+.entry{display:flex;gap:16px;margin-top:11px;border-top:1px solid var(--line);padding-top:5px}
+.entry button{min-height:44px;display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);font-weight:500}
+.entry svg{width:17px;height:17px}
+.foot{flex:none;padding:9px 22px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(255,255,255,.92);backdrop-filter:blur(24px)}
+.nextbtn{width:100%;height:46px;border-radius:999px;background:var(--ink);color:#fff;font-size:15px;font-weight:700;transition:opacity .15s;text-align:center}
+.nextbtn:active{opacity:.8}
+.nextsub{font-size:12px;color:var(--muted);text-align:center;margin-top:5px;font-variant-numeric:tabular-nums}
+.skip{width:100%;min-height:36px;font-size:13px;color:var(--muted);font-weight:500;text-align:center}
+.sum{padding:32px 22px}
+.sum h2{font-size:21px;font-weight:700}
+.sum p{font-size:14px;color:var(--ink2);margin-top:8px;line-height:1.6}
+.sum .stat{display:flex;gap:20px;margin-top:17px}
+.sum .stat div{flex:1}
+.sum .stat b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.03em;display:block;line-height:1.1}
+.sum .stat span{font-size:11px;color:var(--muted)}
+.sum .list{margin-top:18px;display:flex;flex-direction:column;gap:8px}
+.sum .it{border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:13px;display:flex;justify-content:space-between;gap:10px;line-height:1.45}
+.sum .it span:last-child{color:var(--muted);white-space:nowrap;font-size:12px}
+.sum .it.done span:last-child{color:var(--deep)}
+.tabsbar{flex:none;display:flex;gap:2px;padding:6px 10px 0;overflow-x:auto;scrollbar-width:none}
+.tabsbar::-webkit-scrollbar{display:none}
+.tabsbar button{height:44px;display:flex;align-items:center;flex:none}
+.tabsbar span{height:34px;display:flex;align-items:center;padding:0 15px;border-radius:999px;font-size:14px;font-weight:500;color:var(--muted);white-space:nowrap}
+.tabsbar .on span{background:var(--ink);color:#fff;font-weight:700}
+.tabscroll{flex:1;min-height:0;overflow-y:auto;padding-bottom:84px}
+.recap{margin:9px 14px 0;border:1px solid var(--line);border-radius:16px;padding:13px 15px;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.recap .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.recap .rh b{font-size:15px}
+.chip{font-size:11px;font-weight:600;border-radius:5px;padding:2px 6px;white-space:nowrap;flex:none}
+.chip.gray{background:var(--surface);color:var(--ink2)}
+.chip.green{background:var(--posw);color:var(--deep)}
+.chip.amber{background:#fef3c7;color:#92400e}
+.recap .r1{font-size:14px;margin-top:8px;line-height:1.5;font-weight:600}
+.recap .r2{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+.recap .more{display:flex;justify-content:flex-end}
+.recap .more button{min-height:44px;font-size:13px;font-weight:600;color:var(--deep);margin-bottom:-10px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;padding:15px 15px 6px}
+.sec b{font-size:15px}
+.sec span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.cc{margin:0 14px 10px;border:1px solid rgba(17,24,39,.1);border-radius:16px;box-shadow:0 8px 26px var(--shadow);padding:12px;background:#fff;transition:box-shadow .2s,border-color .2s}
+.cc.redo{border-color:#f59e0b;box-shadow:0 8px 26px rgba(245,158,11,.16)}
+.cc .top{display:flex;gap:11px;align-items:flex-start}
+.cc .thumb{width:62px;height:62px;border-radius:10px;flex:none;background:linear-gradient(135deg,#cbd5e1,#94a3b8);background-size:cover;background-position:center}
+.cc .m{flex:1;min-width:0}
+.cc .tags{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--muted);margin-bottom:3px}
+.cc .tt{font-size:14px;font-weight:700;line-height:1.4;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cc .opts{display:flex;gap:9px;margin-top:10px}
+.cc .opts button{flex:1;min-width:0;min-height:44px;border-radius:11px;border:1.5px solid var(--line2);font-size:13px;font-weight:700;color:var(--ink2);padding:6px 7px;text-align:center;transition:transform .1s}
+.cc .opts button:active{transform:scale(.97)}
+.cc .opts button.picked.neg{border-color:var(--muted);background:var(--surface)}
+.cc .opts button.picked.pos{border-color:var(--brand);background:var(--posw);color:var(--deep)}
+.cc .info{display:flex;justify-content:space-between;align-items:center;margin-top:1px;font-size:12px;color:var(--muted)}
+.cc .info button{min-height:44px;font-size:12px;color:var(--ink2);font-weight:500;margin-bottom:-12px}
+.cc .now{margin-top:8px;animation:pop .3s ease}
+.sorts{display:flex;align-items:center;gap:18px;padding:2px 15px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
+.sorts button{height:44px;font-size:14px;color:var(--muted);position:relative;flex:none}
+.sorts .on{color:var(--ink);font-weight:700}
+.sorts .on:after{content:"";position:absolute;left:50%;bottom:0;width:18px;height:3px;border-radius:2px;background:var(--brand);transform:translateX(-50%)}
+.sorts .srch{margin-left:auto;width:40px;display:flex;align-items:center;justify-content:center}
+.mres{margin:0 14px 9px;border-radius:11px;background:var(--surface);padding:11px 13px;font-size:12px}
+.mres .rt{font-weight:600;color:var(--ink2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mres .rb{display:flex;align-items:center;gap:8px;margin-top:7px;color:var(--muted);font-variant-numeric:tabular-nums}
+.mres .bbar{flex:1;margin-top:0;height:5px}
+.mres .upd{min-height:44px;margin:-14px 0;color:var(--deep);font-weight:600;font-size:12px}
+.empty{text-align:center;padding:30px 24px;color:var(--muted);font-size:13px;line-height:1.7}
+.fab{position:absolute;right:14px;bottom:22px;width:54px;height:54px;border-radius:50%;background:var(--brand);color:#fff;font-size:10px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(16,185,129,.35);line-height:1.2}
+.fab b{font-size:20px;line-height:1}
+.feedbg{flex:1;min-height:0;background:#f5f6f7;overflow-y:auto;display:flex;flex-direction:column}
+.fhead{height:48px;background:#fff;display:flex;align-items:center;padding:0 14px;gap:16px;font-size:14px;color:var(--muted);flex:none}
+.fhead b{color:var(--ink);font-size:16px}
+.news{background:#fff;margin:7px 0;padding:11px 14px;display:flex;gap:10px;flex:none}
+.news .nt{flex:1;font-size:14px;line-height:1.45}
+.news .nt small{display:block;font-size:11px;color:var(--muted);margin-top:5px}
+.news .nimg{width:104px;height:66px;border-radius:6px;background:linear-gradient(135deg,#dbeafe,#bfdbfe);flex:none}
+.mod{display:block;width:100%;text-align:left;background:#fff;margin:7px 0;padding:13px 14px;position:relative}
+.mod.on{border-left:3px solid var(--brand)}
+.mod .mh{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted)}
+.mod .mh b{font-size:14px;color:var(--ink)}
+.mod .mq{font-size:15px;font-weight:700;line-height:1.45;margin-top:7px;padding-right:44px}
+.mod .ms{display:flex;flex-direction:column;gap:5px;margin-top:9px;font-size:13px;color:var(--ink2)}
+.mod .ms span{display:flex;align-items:center;gap:7px}
+.mod .ms svg{width:14px;height:14px;color:var(--muted);flex:none}
+.mod .mf{display:flex;justify-content:space-between;align-items:center;margin-top:9px;font-size:11px;color:var(--muted)}
+.mod .mf b{color:var(--ink);font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.mod .tap-inline{font-size:11px;color:var(--deep);font-weight:600}
+.report{background:#fff;margin:7px 0;padding:13px 14px;flex:none}
+.report .rh{font-size:11px;color:var(--muted)}
+.report .rp{font-size:14px;line-height:1.7;color:var(--ink2);margin-top:5px}
+.embed{display:block;width:100%;text-align:left;margin-top:11px;border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.embed .eh{font-size:11px;font-weight:600;color:var(--muted);display:flex;align-items:center;gap:5px}
+.embed .eq{font-size:14px;font-weight:700;margin-top:5px;line-height:1.45}
+.embed .ef{display:flex;justify-content:space-between;margin-top:9px;font-size:11px;color:var(--muted)}
+.embed .ef b{color:var(--ink);font-size:12px}
+.exp{padding:12px 15px 20px;overflow-y:auto;flex:1;min-height:0}
+.exp h3{font-size:13px;font-weight:700;margin:13px 0 7px}
+.exp h3:first-child{margin-top:2px}
+.exp .card{border:1px solid var(--line);border-radius:12px;padding:12px 13px;margin-bottom:9px}
+.exp p{font-size:12px;color:var(--ink2);line-height:1.65}
+.exp .kpi{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+.exp .kpi div{flex:1 1 46%;background:var(--surface);border-radius:9px;padding:9px 10px}
+.exp .kpi b{display:block;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.exp .kpi span{font-size:10px;color:var(--muted);line-height:1.4;display:block;margin-top:2px}
+.exp table{width:100%;border-collapse:collapse;font-size:11px;margin-top:7px}
+.exp th,.exp td{text-align:left;padding:6px 5px;border-bottom:1px solid var(--line);line-height:1.45}
+.exp th{font-weight:600;color:var(--muted);font-size:10px}
+.exp td:first-child{font-weight:600}
+.exp .funnel{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.exp .fn{display:flex;align-items:center;gap:8px;font-size:11px}
+.exp .fn .bar{height:18px;border-radius:4px;background:var(--brand);opacity:.85}
+.exp .fn .bar.late{background:#f59e0b}
+.exp .fn span{white-space:nowrap;color:var(--ink2);min-width:96px}
+.exp .fn b{font-variant-numeric:tabular-nums;font-size:11px}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.toggle:last-child{border-bottom:0}
+.toggle small{display:block;font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4}
+.sw{width:44px;height:26px;border-radius:999px;background:var(--line2);position:relative;flex:none;transition:background .2s}
+.sw:after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw.on{background:var(--brand)}
+.sw.on:after{transform:translateX(18px)}
+.modal{position:absolute;inset:0;background:rgba(17,24,39,.38);display:none;align-items:flex-end;z-index:20}
+.modal.show{display:flex}
+.modal .sheet{background:#fff;width:100%;border-radius:20px 20px 0 0;max-height:76%;display:flex;flex-direction:column;animation:up .28s ease}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.modal .sh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);flex:none}
+.modal .sh b{font-size:15px}
+.modal .sh button{width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin:-10px -10px -10px 0;color:var(--muted)}
+.modal .sheetbody{padding:14px 18px 22px;overflow-y:auto;flex:1;min-height:0}
+.post{border-bottom:1px solid var(--surface);padding-bottom:12px;margin-bottom:12px}
+.post .ph{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.post .ph b{color:var(--ink);font-size:12px}
+.post .pt{font-size:14px;line-height:1.65;margin-top:6px}
+.post .pk{display:flex;gap:14px;margin-top:7px;font-size:11px;color:var(--muted)}
+.postbar{display:flex;gap:8px;padding:10px 18px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex:none}
+.postbar input{flex:1;height:40px;border-radius:999px;border:1px solid var(--line2);padding:0 14px;font-size:13px;font-family:inherit}
+.postbar button{height:40px;padding:0 16px;border-radius:999px;background:var(--ink);color:#fff;font-size:13px;font-weight:600;flex:none}
+.toast{position:absolute;left:50%;bottom:84px;transform:translate(-50%,10px);background:rgba(17,24,39,.92);color:#fff;font-size:12px;padding:9px 15px;border-radius:999px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:30;white-space:nowrap;max-width:340px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.grp-label{font-size:11px;font-weight:700;color:var(--muted);padding:14px 15px 4px}
+</style>
+</head>
+<body>
+<div class="shell">
+<aside class="rail">
+  <h1>评分 App · 优化原型</h1>
+  <span class="ver">v4 · 可交互</span>
+  <div class="note">三个方案都做成能点的页面，互相跳转。左侧切换场景。</div>
+  <nav id="nav"></nav>
+  <div class="foot"><b>数据</b>：题目、封面、票数是线上 12/05 的真实内容；球队阵营、截票时间为示意。</div>
+</aside>
+<div class="main" id="main"></div>
+</div>
+<script>
+/* ================= 数据 ================= */
+const IMG=s=>`https://img.aisportsapp.com/aisportsapp/${s}?imageMogr2/thumbnail/760x760%3E/format/webp/quality/80`;
+const DATA=[
+ {id:995,img:IMG('20261204/4de274ab9b2011129b27fabecdf1e8d6.jpg'),ctx:'英超 · 本轮判罚',t:'英超这一轮迷惑判罚频出，到底是裁判业务水平不行还是英足总有偏向？',a:'裁判业务水平',b:'英足总偏向',na:129,nb:464,camp:null,qa:'裁判水平太差了，任务哨吹的太明显，以前欧冠西甲还有意甲的裁判水平多高。',la:3,qb:'英超这帮傻子裁判在欧冠并没有这么夸张。',lb:12},
+ {id:975,img:IMG('20261128/c944111b947e505dc1e19d81d53293c8.jpg'),ctx:'英超 · 切尔西',t:'切尔西11月比赛全输，是球员能力不行还是龙哥本质龙嗨',a:'龙哥本质龙嗨',b:'球员能力不行',na:2782,nb:2090,camp:[['切','#1d4ed8','切尔西球迷','61%','选 球员能力不行']],qa:'龙嗨执教水平不行是一方面，但像弗法纳这种冒充职业球员的货色也能踢首发。',la:33,qb:'福法纳，科尔维尔，谁来都没用。',lb:33},
+ {id:978,img:IMG('20261129/be5aa1dab4a52810e7d81ca41e0e09bd.jpg'),ctx:'英超 · 曼联',t:'曼联英超十轮不胜、再遭0-4惨败：持续崩盘主要该归咎新帅体系磨合仓促，还是曼联阵容本就积重难返？',a:'新帅体系磨合仓促',b:'阵容积重难返',na:226,nb:2230,camp:[['曼','#dc2626','曼联球迷','88%','选 阵容积重难返']],qa:'反正你就看吧，多给新帅机会，不然哪有乐子。',la:8,qb:'弗格森爵士带领红魔取得的成功，让曼联上上下下都骄傲至极。',lb:17},
+ {id:961,img:IMG('20261123/9e533af3c583dc0954d8e9096ad6728d.jpg'),ctx:'德甲 · 拜仁',t:'穆西亚拉多次失神发作后，拜仁高层质疑其薪资与前景匹配度，是理性止损，还是冷血切割？',a:'理性止损',b:'冷血切割',na:1012,nb:879,camp:null,qa:'感觉还有不知道的信息，再看看。',la:15,qb:'高层莫名其妙暴了说明视角不一样，信息不一样，没那么简单。',lb:20},
+ {id:998,img:IMG('20261205/5ef9fcda8c16916e338a5ef06d03af5d.jpg'),ctx:'德甲 · 新题',t:'拜仁面对升班马场面极其被动，是伤病潮让球队实力下滑至此，还是孔帕尼战术选择不当',a:'伤病潮影响',b:'战术选择不当',na:64,nb:5,camp:null,qa:'主要伤的就剩一套阵容了，连战德国杯和联赛，说实话看球的都累。',la:0,qb:'',lb:0}
+];
+const fmt=n=>n.toLocaleString('en-US');
+const T=(len,label)=>{const n=len,min=90,max=410,e=[];for(let i=0;i<n;i++)e.push(min+Math.round(Math.pow(Math.sin(i*1.7+0.6)*.5+.5,1.4)*(max-min))*(i%3===0?.62:1));return{label,e}};
+const TAB_TREND=[['12/05 周五',2300,2550,2480,2380,3100,2950],['12/06 周六',2450,2600,2620,3050,3485,3200],['12/07 周日',2380,2510,2430,2960,4012,3390]];
+const EXP_FUNNEL=[['头条组件曝光',18600,'#94a3b8'],['点击进入',5687,'#64748b'],['看到选边',5480,'#0ea5e9'],['完成表态',569,'#10b981'],['看到第二道',364,'#10b981'],['次日回访',262,'#f59e0b']];
+
+/* ================= 状态 ================= */
+const S={voted:{},seq:0,seen:{},tab:'today',nudge:false,done:false,verify:false,dark:false,files:[],mod:null,batch:'A',cmp:1,exp:{late:true,source:true,gap:false}};
+const $=s=>document.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const pct=(d)=>{const t=d.na+d.nb;return[Math.round(d.na*100/t),100-Math.round(d.na*100/t)]};
+const toast=m=>{const t=$('#toast');if(!t)return;t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1900)};
+/* ================= 场景定义 ================= */
+const SCENES=[
+ {id:'seq',grp:'方案 B · 落地序列页',name:'B1 序列页（投完接下一道）',cap:'从头条点任意一道进来，从这道开始往下走；投完接下一道，可以跳过。',notes:[
+   {h:'解决了什么',li:['落地访客 93.6% 看不到第二道','91% 的落地访客点了第一道，说明题有吸引力，是页面断了']},
+   {h:'关键设计',li:['竖滑进，底部「下一道」出，两个手势都行','进度条区分看过 / 投过 / 当前','投完立刻揭晓，不弹确认窗（沿用列表卡流程）','观点收进抽屉，不打断投票']},
+   {h:'验收',li:['主指标：每百名落地访客成功表态的题数','辅：到达第二道比例、登录流失、首屏耗时'],warn:1},
+   {h:'风险',li:['5 道题一次挂载，首屏请求要只拉题干+选项+本人立场+一条精选观点'],risk:1}]},
+ {id:'tab',grp:'方案 C · 今日精选',name:'C1 对线 Tab（精选 + 截票）',cap:'顶部今日精选，明天这个位置变成「昨日揭晓」。点卡片任意位置能表态，也能进序列页。',notes:[
+   {h:'改了什么',li:['顶部固定一块「今日精选」，显示截票时间','按比赛夜截票：次日 02:00，覆盖 01:00 的晚间入口','投过的卡不立即移走，避免列表跳动']},
+   {h:'文案修正（可单独上线）',li:['没有真实观点时，不显示「他们已经吵起来了」','「交锋 ›」改「看双方理由 ›」']},
+   {h:'验收',li:['Tab 访客人均周来访天数（现在 1.85）','看过揭晓的人次日回来看的比例' ],warn:1}]},
+ {id:'recap',grp:'方案 C · 今日精选',name:'C2 昨日揭晓',cap:'第二天同一位置换成揭晓卡：最终比例、你站的是多数还是少数、编辑点评。',notes:[
+   {h:'为什么要有',li:['截票+次日揭晓是 Duolingo / Wordle / BBC 都在用的固定节奏','给回访一个理由：昨天那道结果出来了']},
+   {h:'注意',li:['揭晓固定快照，不再随实时票数变化','没有达门槛的球队阵营就不显示']}]},
+ {id:'feed',grp:'方案 A · 入口',name:'A1 头条组件（三态）',cap:'原生卡片只能整卡跳转，选项不做成按钮、投票前不显示票数。下面是带上来源参数后的样子。',notes:[
+   {h:'数据发现',li:['组件大约 10:30 上线、19:00 下线','对线自己最活跃是 21:00–01:00，这段没有入口','94% 的落地访客进的是组件第一道']},
+   {h:'要做的事',li:['端上回填曝光和题位点击（现在字段是 0）','链接加来源参数 ?ds=home_feed&slot=1&batch=…']},
+   {h:'低成本实验',li:['比赛之夜交替开关 19:00–01:00 的窗口','题目和位置保持不变，只改上线时间'],quote:'这一步只要运营调排期，成本最低，潜在增量最大。'}]},
+ {id:'report',grp:'方案 A · 入口',name:'A2 战报嵌入',cap:'比赛结束后，战报末尾挂同场对线题，点击跳转（不在卡片内投票）。',notes:[
+   {h:'前置条件',li:['建题时写 match_id（现在不写）','要有终场状态信号、缺题回退'],risk:1},
+   {h:'为什么先做跳转',li:['卡内投票要客户端支持登录态、投票回执和刷新，是另一个项目']}]},
+ {id:'exp',grp:'方案 A · 入口',name:'A3 埋点与实验看板',cap:'补齐统计后能看到什么。现在点击率算不出来，因为曝光字段没回填。',notes:[
+   {h:'现在缺什么',li:['组件曝光 / 各题位点击都是 0','头条来的流量全记成 other，分不清来源']},
+   {h:'补齐后能算',li:['各题位的点击率，判断「集中在第一道」是位置还是题','晚间排期对照实验的净增量']}]}
+];
+function nav(){
+  const n=$('#nav');n.innerHTML='';
+  let last='';
+  SCENES.forEach((s,i)=>{
+    if(s.grp!==last){n.appendChild(el('div','grp',s.grp));last=s.grp}
+    const b=el('button',S.scene===s.id?'on':'',`<span class="no">${i+1}</span>${s.name.replace(/^[A-Z]\d /,'')}`);
+    b.onclick=()=>{S.scene=s.id;render()};
+    n.appendChild(b);
+  });
+}
+/* ================= 通用组件 ================= */
+const ICO={
+ back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+ close:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>',
+ chat:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>',
+ hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V7a1.5 1.5 0 0 1 3 0v3M10 10V5.5a1.5 1.5 0 0 1 3 0V10M13 10V6.5a1.5 1.5 0 0 1 3 0V11M16 11v3.5a5.5 5.5 0 0 1-5.5 5.5H9.6a5 5 0 0 1-3.8-1.7L3 15.8a1.6 1.6 0 0 1 2.4-2.1L7 15"/></svg>',
+ up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+ down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
+ search:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+ more:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>',
+ spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>'
+};
+function statusbar(){return '<div class="statusbar"><span>9:41</span><span>'+
+  '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M2 20h3V9H2v11zm5 0h3V4H7v16zm5 0h3v-7h-3v7zm5 0h3V7h-3v13z"/></svg>'+
+  '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="17" height="10" rx="2.5"/><rect x="4" y="9" width="12" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M21 11v2"/></svg>'+
+  '</span></div>'}
+function scoreboard(d,mySide,myPct){
+  const [pa,pb]=pct(d);const wa=mySide==='a'?pa:pb, other=mySide==='a'?pb:pa;
+  const sideLab=s=>s==='a'?'neg':'pos';
+  return `<div class="score">
+    <div><div class="lab neg">${d.a}</div><div class="num neg tabnum">${pa}<span class="pct">%</span></div><div class="cnt">${fmt(d.na)} 票</div></div>
+    <div class="pct">vs</div>
+    <div><div class="lab pos">${d.b}</div><div class="num pos tabnum">${pb}<span class="pct">%</span></div><div class="cnt pos">${fmt(d.nb)} 票</div></div>
+  </div>
+  <div class="bbar"><div class="n" style="flex:${pa}"></div><div class="p" style="flex:${pb}"></div></div>`;
+}
+function campBlock(d){ if(!d.camp)return `<div class="gate">球队阵营：本场投票人数未达门槛（主队 ≥30、对照队 ≥50），只显示全体比例</div>`;
+  return `<div class="camp"><span class="ct">球队阵营</span>${d.camp.map(c=>`<div class="cr"><span class="team" style="background:${c[1]}">${c[0]}</span>${c[2]} <b>${c[3]}</b> ${c[4]}</div>`).join('')}</div>`}
+function opinionBlock(d,side){
+  const oq=side==='a'?d.qb:d.qa, ol=side==='a'?d.lb:d.la, olab=side==='a'?d.b:d.a, odot=side==='a'?'pos':'neg';
+  if(!oq) return '';
+  return `<div class="op"><div class="oh"><i class="dot ${odot}"></i><span style="color:${odot==='pos'?'#047857':'#6b7280'}">另一方 · ${olab}</span><span class="lk">${ol} 赞</span></div><div class="ot">${oq}</div></div>`;
+}
+/* ================= B1 序列页 ================= */
+function sceneSeq(){
+  const i=S.seq, d=DATA[i], st=S.voted[d.id];
+  const segs=DATA.map((x,k)=>`<i class="${k===i?'cur':S.voted[x.id]?'voted':S.seen[x.id]?'seen':''}"></i>`).join('');
+  const vcount=Object.keys(S.voted).length;
+  const done=i>=DATA.length;
+  let body;
+  if(done){ body=summary(); }
+  else {
+    const [pa,pb]=pct(d);
+    const chosen=st?d[st.side]:'';
+    body=`<div class="slide" style="transform:none">
+      <div class="scroll">
+        <div class="cover"><div class="img" style="background-image:url('${d.img}')"></div><div class="top"></div><div class="bot"></div>
+          <div class="meta"><span>${d.ctx}</span><span>#${d.id}</span></div></div>
+        <div class="pbody">
+          <h2 class="title">${d.t}</h2>
+          <div class="sides" id="sides">
+            <button class="opt neg ${st?(st.side==='a'?'picked':'dim'):''}" onclick="pickSide('a')">${d.a}</button>
+            <button class="opt pos ${st?(st.side==='b'?'picked':'dim'):''}" onclick="pickSide('b')">${d.b}</button>
+          </div>
+          <div class="lean" id="lean" style="display:${st?'none':(S.pendingSide?'block':'none')}">
+            <div class="lh"><span>选个档位，越多越坚定</span><button onclick="repick()">重选</button></div>
+            <div class="lv">${[1,2,3,4,5].map(n=>`<button onmouseenter="hov(${n})" onmouseleave="hov(0)" onclick="submit(${n})" style="color:${S.pendingSide==='b'?'#047857':'#4b5563'}"><span style="color:${S.pendingSide==='b'?'#047857':'#4b5563'}">${n}</span></button>`).join('')}</div>
+          </div>
+          <div class="hint" id="hint" style="display:${st?'none':(S.pendingSide?'none':'block')}">选边后选档位，点档位即提交 · 表态需要登录</div>
+          <div class="reveal" id="reveal" style="display:${st?'block':'none'}">${st?revealHtml(d,st):''}</div>
+        </div>
+      </div>
+      <div class="foot">
+        ${st?`<button class="nextbtn" onclick="nextSlide()">${i<DATA.length-1?'下一道':'看今天的小结'}</button>`:'<button class="skip" onclick="nextSlide()">跳过这道</button>'}
+        <div class="nextsub">已表态 ${vcount} · 共 ${DATA.length} 道</div>
+      </div>
+    </div>`;
+  }
+  return `<div class="phone">
+    ${statusbar()}
+    <div class="navbar"><button class="back" onclick="goScene('tab')" aria-label="返回">${ICO.back}</button>${done?'今天看完了':'对线'}<span class="count">${done?'完成':i+1+' / '+DATA.length}</span><div class="segs">${segs}</div></div>
+    <div class="stage">${body}</div>
+    <div class="toast" id="toast"></div>
+  </div>`;
+}
+function revealHtml(d,st){
+  const side=st.side, [pa,pb]=pct(d);
+  const minePct=side==='a'?pa:pb, other=side==='a'?pb:pa, mineLab=side==='a'?d.a:d.b;
+  const maj=minePct>=other;
+  return `${scoreboard(d,side,minePct)}
+    <div class="mine">你选了 <b class="${side==='a'?'neg':'pos'}">${mineLab}</b>（${st.lean} 档）· ${maj?`你和 <b class="${side==='a'?'neg':'pos'}">${minePct}%</b> 的人站在一起`:`你是少数派，<b>${other}%</b> 的人选了对面`}</div>
+    ${campBlock(d)}
+    ${opinionBlock(d,side)}
+    <div class="entry"><button onclick="openDrawer(${d.id})">${ICO.chat} 看全部观点</button><button onclick="toast('发观点：需要登录，未投放')">${ICO.hand} 写一条</button></div>`;
+}
+function summary(){
+  const v=DATA.map(d=>({d,s:S.voted[d.id]}));
+  return `<div class="slide" style="transform:none"><div class="scroll"><div class="sum">
+    <h2>今天的对线看完了</h2>
+    <p>${S.votedTotal||0} 道表态 · ${DATA.filter(d=>S.seen[d.id]).length} 道看过。没投的随时可以回来投。</p>
+    <div class="stat">
+      <div><b>${DATA.length}</b><span>今日精选</span></div>
+      <div><b>${Object.keys(S.voted).length}</b><span>你的表态</span></div>
+      <div><b>02:00</b><span>截票后揭晓</span></div>
+    </div>
+    <div class="list">${v.map(x=>`<div class="it ${x.s?'done':''}"><span>${x.d.t.slice(0,20)}…</span><span>${x.s?'已表态':'未表态'}</span></div>`).join('')}</div>
+    <p style="margin-top:18px;font-size:12px;color:var(--muted)">明晚 02:00 截票，明天来看最终结果。球队阵营的结果需要达到人数门槛才会显示。</p>
+  </div></div>
+  <div class="foot"><button class="nextbtn" onclick="goScene('tab')">去对线 Tab 看更多</button><div class="nextsub">次日 02:00 截票，明天来看最终结果</div></div></div>`;
+}
+function pickSide(s){S.pendingSide=s;render()}
+function repick(){S.pendingSide=null;render()}
+function hov(n){document.querySelectorAll('#lean .lv button').forEach((b,k)=>b.classList.toggle('fill',k<n))}
+function submit(n){const d=DATA[S.seq];S.voted[d.id]={side:S.pendingSide,lean:n};S.pendingSide=null;render();toast('已表态 · 结果已揭晓')}
+function nextSlide(){S.seen[DATA[S.seq].id]=true;S.pendingSide=null;S.seq=Math.min(S.seq+1,DATA.length);render()}
+/* ================= C1 Tab 今日精选 ================= */
+function cardCompact(d,mode){
+  const st=S.voted[d.id];
+  const tag=d.id===998?'<span class="chip green">新题</span>':(d.id===995?'<span class="chip gray">赛后</span>':'');
+  let now='';
+  if(st){ const [pa,pb]=pct(d); const mine=st.side==='a'?d.a:d.b; const minePct=st.side==='a'?pa:pb;
+    now=`<div class="now"><div class="bbar" style="height:5px"><div class="n" style="flex:${pa}"></div><div class="p" style="flex:${pb}"></div></div><div class="mine">你选了 <b class="${st.side==='a'?'neg':'pos'}">${mine}</b> · ${minePct}% 和你一样</div></div>`}
+  return `<div class="cc ${mode==='redo'?'redo':''}">
+    <div class="top"><div class="thumb" style="background-image:url('${d.img}')"></div><div class="m">
+      <div class="tags">${tag}<span>${d.ctx}</span></div>
+      <div class="tt">${d.t}</div></div></div>
+    ${st?now:`<div class="opts">
+      <button class="${st?'':''}" onclick="cardVote(${d.id},'a')">${d.a}</button>
+      <button onclick="cardVote(${d.id},'b')">${d.b}</button></div>`}
+    <div class="info"><span class="tabnum">${st?fmt(d.na+d.nb)+' 人已表态':'今日 02:00 截票'}</span><button onclick="openSeqFrom(${d.id})">${mode==='redo'?'继续表态 ›':'看双方理由 ›'}</button></div>
+  </div>`;
+}
+function sceneTab(){
+  const todays=DATA.filter(d=>d.id!==995).slice(0,4);
+  const recap=DATA.find(d=>d.id===995);
+  const votedCount=Object.keys(S.voted).length;
+  const scroll=`<div class="tabscroll">
+    <div class="recap">
+      <div class="rh"><b>今日精选</b><span class="chip amber">02:00 截票</span></div>
+      <div class="r1">${recap.t}</div>
+      <div class="r2">当前 ${fmt(recap.na+recap.nb)} 人表态 · 截票后公布最终结果</div>
+      <div class="more"><button onclick="goScene('recap')">看昨日揭晓 ›</button></div>
+    </div>
+    <div class="sec"><b>今天的对线</b><span class="tabnum">${todays.length} 道 · 已表态 ${votedCount}</span></div>
+    ${todays.map(d=>cardCompact(d)).join('')}
+    <div class="sec"><b>你投过的</b><span>本地演示</span></div>
+    ${Object.keys(S.voted).length? Object.keys(S.voted).slice(0,2).map(id=>cardCompact(DATA.find(x=>x.id==id),'redo')).join('') : '<div class="empty">还没有表态。点上面任一张卡的选项即可。</div>'}
+  </div>`;
+  return `<div class="phone">${statusbar()}
+    <div class="navbar" style="justify-content:flex-start;padding-left:16px;height:46px"><b style="font-size:17px">对线</b></div>
+    <div class="tabsbar">
+      <button class="on"><span>对线</span></button><button><span>推荐</span></button><button><span>热门</span></button><button><span>榜</span></button><button><span>我的</span></button>
+    </div>
+    ${scroll}
+    <button class="fab" onclick="toast('发对线：未投放')"><b>＋</b>提问</button>
+    <div class="toast" id="toast"></div></div>`;
+}
+function cardVote(id,side){const d=DATA.find(x=>x.id==id);S.voted[id]={side,lean:3};render();toast('已表态 · '+d.a+' / '+d.b+' 中你选了 '+(side==='a'?d.a:d.b))}
+function openSeqFrom(id){S.seq=Math.max(0,DATA.findIndex(x=>x.id==id));S.pendingSide=null;goScene('seq')}
+
+/* ================= C2 昨日揭晓 ================= */
+function sceneRecap(){
+  const d=DATA.find(x=>x.id===995);
+  return `<div class="phone">${statusbar()}
+    <div class="navbar" style="justify-content:flex-start;padding-left:16px;height:46px"><b style="font-size:17px">对线</b></div>
+    <div class="tabsbar"><button class="on"><span>对线</span></button><button><span>推荐</span></button><button><span>热门</span></button><button><span>榜</span></button></div>
+    <div class="tabscroll">
+      <div class="recap" style="border-color:#fde68a;background:#fffdf5">
+        <div class="rh"><b>昨日揭晓</b><span class="chip amber">已截票</span></div>
+        <div class="r1">${d.t}</div>
+        <div class="r2">11/28 的题 · 共 ${fmt(d.na+d.nb)} 人表态</div>
+        <div style="margin-top:12px">${scoreboard(d)}</div>
+        <div class="mine" style="margin-top:12px">你是多数派 · 昨天你选了 <b class="neg">${d.a}</b></div>
+        <div class="mine" style="font-size:12px;color:var(--muted)">编辑点评：这一轮的判罚争议集中在手球和越位线，裁判组的水平问题和足总的赛程安排被反复提到，72% 的人把票投给了「英足总偏向」。</div>
+        <div class="more"><button onclick="toast('打开这道题的完整观点')">看全部观点 ›</button></div>
+      </div>
+      <div class="sec"><b>今天的对线</b><span class="tabnum">4 道</span></div>
+      ${DATA.filter(x=>x.id!==995).slice(0,2).map(x=>cardCompact(x)).join('')}
+      <div class="empty" style="padding-top:6px">下面是今天剩下的题…</div>
+    </div>
+    <div class="toast" id="toast"></div></div>`;
+}
+/* ================= A1 头条组件 ================= */
+function sceneFeed(){
+  const d=DATA[1];
+  const items=[{n:'西甲德比前瞻：皇马主力后腰伤缺，中场硬度成疑',s:'3 小时前 · 体坛周报'},{n:'德甲半程最佳阵评选出炉，拜仁仅有两人入选',s:'5 小时前 · 踢球者'}];
+  return `<div class="phone">${statusbar()}
+    <div class="feedbg">
+      <div class="fhead"><b>头条</b><span>推荐</span><span>足球</span><span>NBA</span></div>
+      <div class="news"><div class="nt">${items[0].n}<small>${items[0].s}</small></div><div class="nimg"></div></div>
+      <button class="mod on" onclick="goScene('seq')">
+        <div class="mh"><b style="display:flex;align-items:center;gap:5px"><span style="width:14px;height:14px;border-radius:3px;background:#111827;color:#fff;font-size:9px;display:inline-flex;align-items:center;justify-content:center">对</span>对线</b><span>3/5</span></div>
+        <div class="mq">${d.t}</div>
+        <div class="ms">
+          <span><span class="dot neg"></span>${d.a}</span>
+          <span><span class="dot pos"></span>${d.b}</span>
+        </div>
+        <div class="mf"><span>已有 ${fmt(d.na+d.nb)} 人表态</span><span class="tap-inline">点卡片进入 ›</span></div>
+        <div class="mf" style="margin-top:5px"><b>?ds=home_feed&slot=3&batch=1206a</b></div>
+      </button>
+      <div class="news"><div class="nt">${items[1].n}<small>${items[1].s}</small></div><div class="nimg"></div></div>
+      <div class="report">
+        <div class="rh">比赛战报 · 3 小时前</div>
+        <div class="rp">切尔西主场 0-2 不敌对手，联赛已经连续四轮不胜。赛后主帅表示球队在攻防转换上做得不够…</div>
+        <button class="embed" onclick="goScene('seq')">
+          <div class="eh">${ICO.spark} 这场你怎么看</div>
+          <div class="eq">切尔西11月比赛全输，是球员能力不行还是龙哥本质龙嗨</div>
+          <div class="ef"><span>${fmt(4872)} 人表态</span><b>去表态 ›</b></div>
+        </button>
+      </div>
+      <div class="news"><div class="nt">英超本轮裁判报告将公开，争议判罚会被逐帧解释<small>8 小时前 · 天空体育</small></div><div class="nimg"></div></div>
+    </div>
+    <div class="toast" id="toast"></div></div>`;
+}
+function sceneReport(){
+  return `<div class="phone">${statusbar()}
+    <div class="feedbg">
+      <div class="fhead"><b>战报</b><span style="margin-left:auto">分享</span></div>
+      <div class="report">
+        <div class="rh">英超 · 第 15 轮</div>
+        <div class="rp" style="font-weight:700;color:#111827;font-size:15px;line-height:1.5">曼联主场 0-4 惨败，十轮不胜刷新队史最差开局</div>
+        <div class="rp">上半场 12 分钟内连丢两球，下半场换人调整未见起色。全场控球 61%，射正 2 次。新帅赛后承认体系还没有落地，但强调需要时间。</div>
+        <button class="embed" onclick="goScene('seq')">
+          <div class="eh">${ICO.spark} 同场对线 · 赛后 25 分钟上线</div>
+          <div class="eq">曼联十轮不胜、再遭 0-4 惨败：持续崩盘主要该归咎新帅体系磨合仓促，还是曼联阵容本就积重难返？</div>
+          <div class="ef"><span>${fmt(2456)} 人表态 · 还有 3 道同场题</span><b>去表态 ›</b></div>
+        </button>
+      </div>
+      <div class="news"><div class="nt">下一轮：曼联客场挑战纽卡斯尔，周六 23:00<small>赛程 · 2 小时前</small></div><div class="nimg"></div></div>
+      <div class="news"><div class="nt">更衣室消息：两名主力或将在冬窗离队<small>4 小时前 · 曼晚</small></div><div class="nimg"></div></div>
+    </div>
+    <div class="toast" id="toast"></div></div>`;
+}
+function sceneExp(){
+  const max=Math.max(...EXP_FUNNEL.map(x=>x[1]));
+  return `<div class="phone">${statusbar()}
+    <div class="navbar" style="justify-content:flex-start;padding-left:16px;height:46px"><b style="font-size:16px">埋点与实验</b><span class="count">内部用</span></div>
+    <div class="exp">
+      <div class="toggle">晚间排期开关（19:00–01:00）<div class="sw ${S.exp.late?'on':''}" onclick="S.exp.late=!S.exp.late;render()"></div></div>
+      <div class="toggle">头条链接带来源参数<div class="sw ${S.exp.source?'on':''}" onclick="S.exp.source=!S.exp.source;render()"></div></div>
+      <div class="toggle"><span>题位轮换对照<small>同一道题轮流放第 1、第 3 位</small></span><div class="sw ${S.exp.gap?'on':''}" onclick="S.exp.gap=!S.exp.gap;render()"></div></div>
+
+      <h3>落地漏斗（12/03，单个自然日）</h3>
+      <div class="card">
+        <div class="funnel">${EXP_FUNNEL.map(([lab,val,col])=>`<div class="fn"><span>${lab}</span><div class="bar ${lab==='次日回访'?'late':''}" style="width:${Math.max(4,val/max*150)}px"></div><b>${fmt(val)}</b></div>`).join('')}</div>
+        <p style="margin-top:9px;color:var(--muted);font-size:11px">表态率 10%，看到第二道 6.4%，次日回访 4.6%。断点在「看到第二道」。</p>
+      </div>
+
+      <h3>分时活跃（对线 Tab）</h3>
+      <div class="card">
+        <table><tr><th>时段</th><th>Tab 活跃</th><th>头条入口</th></tr>
+        <tr><td>18–20</td><td>2,950</td><td class="${S.exp.late?'':'dim'}">${S.exp.late?'600–960':'0'}</td></tr>
+        <tr><td>21–23</td><td>3,485 / 4,012</td><td>${S.exp.late?'约 700（试点）':'0'}</td></tr>
+        <tr><td>00–01</td><td>3,217</td><td>${S.exp.late?'约 500（试点）':'0'}</td></tr>
+        </table>
+        <p style="margin-top:8px;color:var(--muted);font-size:11px">组件 10:30 上线、19:00 下线，正好错过最活跃的三小时。${S.exp.late?'『已开晚间』':'『当前未开』'}</p>
+      </div>
+
+      <h3>现在算不出来的</h3>
+      <div class="card"><p>组件曝光、各题位点击的字段都是 0（配置写入时不填，要靠端上回填）。所以算不出点击率，也分不清 + 头条来的流量全记成 other。</p>
+        <div class="kpi">
+          <div><b>—</b><span>组件点击率</span></div>
+          <div><b>—</b><span>各题位点击率</span></div>
+          <div><b>94%</b><span>只点第一道</span></div>
+          <div><b>5,687</b><span>当日落地访客</span></div>
+        </div></div>
+      <h3>补齐后能回答</h3>
+      <div class="card"><p>① 「点击集中在第一道」是位置效应还是题目效应<br>② 晚间排期的净增量（开关对照，其他不变）<br>③ 各入口的落地质量差异</p></div>
+    </div>
+    <div class="toast" id="toast"></div></div>`;
+}
+/* ================= 抽屉 ================= */
+function openDrawer(id){
+  const d=DATA.find(x=>x.id==id);
+  const posts=[
+    {n:'老球迷阿杰',t:d.qa,l:12,tm:'1 小时前'},
+    {n:'看球不熬夜',t:d.qb||'这个说法我不同意，数据上不是这么回事。',l:7,tm:'2 小时前'},
+    {n:'半场休息',t:'关键还是看下一场怎么调整，现在下结论太早。',l:3,tm:'3 小时前'}
+  ];
+  const w=el('div','modal show');
+  w.innerHTML=`<div class="sheet">
+    <div class="sh"><b>全部观点 · ${fmt(d.na+d.nb)}</b><button onclick="closeDrawer()">${ICO.close}</button></div>
+    <div class="sheetbody">${posts.map(p=>`<div class="post"><div class="ph"><b>${p.n}</b><span>· ${p.tm}</span></div><div class="pt">${p.t}</div><div class="pk"><span>${p.l} 赞</span><span>回复</span></div></div>`).join('')}</div>
+    <div class="postbar"><input placeholder="说点什么…"><button onclick="toast('发观点：需要登录，未投放');closeDrawer()">发送</button></div>
+  </div>`;
+  w.onclick=e=>{if(e.target===w)closeDrawer()};
+  document.querySelector('.phone').appendChild(w);
+}
+function closeDrawer(){const m=document.querySelector('.modal');if(m)m.remove()}
+
+/* ================= 渲染 ================= */
+function render(){
+  nav();
+  const s=SCENES.find(x=>x.id===S.scene)||SCENES[0];
+  const map={seq:sceneSeq,tab:sceneTab,recap:sceneRecap,feed:sceneFeed,report:sceneReport,exp:sceneExp};
+  const notes=(s.notes||[]).map(b=>`<div class="box ${b.risk?'risk':b.warn?'warn':''}"><h3><i></i>${b.h}</h3><ul>${b.li.map(x=>`<li>${x}</li>`).join('')}</ul>${b.quote?`<div class="quote">${b.quote}</div>`:''}</div>`).join('');
+  $('#main').innerHTML=`<div class="stagewrap"><div class="cap"><h2>${s.name}</h2><p>${s.cap}</p></div>${map[s.id]()}</div>
+    <div class="notes">${notes}
+      <div class="box"><h3><i></i>怎么试</h3><ul><li>左侧切换：B 序列页 / C Tab 与揭晓 / A 入口与埋点</li><li>B：选边 → 点档位即提交 → 揭晓 → 下一道</li><li>C：直接点卡片上的两个选项表态</li><li>A1：点「对线」卡片进序列页</li></ul></div>
+      <div class="box"><h3><i></i>关于这份原型</h3><ul><li>只是样稿，没有接后端</li><li>表态状态存在内存，刷新会清空</li><li><button style="color:#047857;text-decoration:underline;font-size:12px;min-height:22px" onclick="S.voted={};S.seen={};S.seq=0;S.pendingSide=null;render()">重置演示数据</button></li></ul></div>
+    </div>`;
+  attachSwipe();
+}
+function goScene(id){S.scene=id;S.pendingSide=null;render()}
+function attachSwipe(){
+  const st=document.querySelector('.stage');if(!st)return;
+  let y0=null;
+  st.addEventListener('touchstart',e=>{y0=e.touches[0].clientY},{passive:true});
+  st.addEventListener('touchend',e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;if(Math.abs(dy)>60){dy<0?nextSlide():(()=>{S.seq=Math.max(0,S.seq-1);render()})()}y0=null},{passive:true});
+}
+document.addEventListener('keydown',e=>{
+  if(S.scene!=='seq')return;
+  if(e.key==='ArrowDown'||e.key===' '){e.preventDefault();nextSlide()}
+  if(e.key==='ArrowUp'){S.seq=Math.max(0,S.seq-1);render()}
+});
+S.scene='seq';
+render();
+</script>
+</body>
+</html>
