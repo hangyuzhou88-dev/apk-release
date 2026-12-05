@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APK 发布台</title>
+<style>
+:root{--bg:#0f1115;--card:#171a21;--line:#262b35;--fg:#e6e9ef;--mut:#8b93a3;--acc:#4f8cff;--ok:#39c07a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif}
+header{padding:28px 20px 8px;max-width:980px;margin:0 auto}
+h1{margin:0;font-size:22px}
+.sub{color:var(--mut);font-size:13px;margin-top:6px}
+main{max-width:980px;margin:0 auto;padding:12px 20px 60px}
+.proj{margin-top:26px}
+.proj h2{font-size:16px;margin:0 0 4px;display:flex;align-items:center;gap:8px}
+.proj .meta{color:var(--mut);font-size:12px;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;gap:14px;align-items:flex-start}
+.card .body{flex:1;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.ver{font-weight:600;font-size:15px}
+.tag{font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.tag.latest{color:var(--ok);border-color:#1f4a35}
+.time{color:var(--mut);font-size:12px}
+.notes{font-size:13px;color:#c2c8d4;margin-top:6px;white-space:pre-wrap}
+.links{margin-top:8px;display:flex;flex-wrap:wrap;gap:14px;font-size:12px}
+.links a{color:var(--acc);text-decoration:none}
+.dl{display:inline-flex;align-items:center;gap:6px;background:var(--acc);color:#fff!important;padding:6px 12px;border-radius:8px;font-size:13px;text-decoration:none;white-space:nowrap}
+.qr{width:92px;height:92px;background:#fff;border-radius:8px;padding:4px;flex:none}
+.empty{color:var(--mut);font-size:13px;padding:18px;border:1px dashed var(--line);border-radius:12px}
+footer{max-width:980px;margin:0 auto;padding:0 20px 40px;color:var(--mut);font-size:12px}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<header>
+  <h1>APK 发布台</h1>
+  <div class="sub">所有项目的安卓安装包、更新说明、方案与测试报告。数据来自 GitHub 私有仓库，安装包托管在 GitHub Release。</div>
+</header>
+<main id="app"><div class="empty">加载中…</div></main>
+<footer>生成时间 <span id="gen">-</span></footer>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const SITE = { owner: "hangyuzhou88-dev", repo: "apk-release" };
+fetch("releases.json", { cache: "no-store" })
+  .then(r => r.json())
+  .then(render)
+  .catch(e => {
+    document.getElementById("app").innerHTML =
+      '<div class="empty">还没有发布记录。第一次发版后这里会自动出现内容。</div>';
+  });
+
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function fmt(t) { if (!t) return ""; const d = new Date(t); return d.toLocaleString("zh-CN", { hour12: false }); }
+
+function render(data) {
+  const wrap = document.getElementById("app");
+  document.getElementById("gen").textContent = fmt(data.generatedAt || new Date());
+  const projects = (data.projects || []).slice();
+  if (!projects.length) { wrap.innerHTML = '<div class="empty">还没有发布记录。</div>'; return; }
+  wrap.innerHTML = projects.map(p => {
+    const rels = (p.releases || []).slice().sort((a, b) => (b.time || "").localeCompare(a.time || ""));
+    return `<section class="proj">
+      <h2>${esc(p.name)}</h2>
+      <div class="meta">${esc(p.repo)}${p.desc ? " · " + esc(p.desc) : ""} · ${rels.length} 个版本</div>
+      ${rels.map((r, i) => card(p, r, i === 0)).join("")}
+    </section>`;
+  }).join("");
+  wrap.querySelectorAll("canvas.qr").forEach(cv => drawQR(cv));
+}
+
+function card(p, r, latest) {
+  const apks = r.apks || [];
+  const main = apks[0];
+  let qr = "";
+  if (main && main.url && window.qrcode) {
+    qr = `<canvas class="qr" data-url="${esc(main.url)}" width="92" height="92"></canvas>`;
+  }
+  return `<div class="card">
+    ${qr}
+    <div class="body">
+      <div class="row">
+        <span class="ver">v${esc(r.version)}</span>
+        ${latest ? '<span class="tag latest">最新</span>' : ""}
+        ${r.versionCode ? `<span class="tag">build ${esc(r.versionCode)}</span>` : ""}
+        ${r.commit ? `<span class="tag">${esc(String(r.commit).slice(0, 7))}</span>` : ""}
+        <span class="time">${fmt(r.time)}</span>
+      </div>
+      ${r.notes ? `<div class="notes">${esc(r.notes)}</div>` : ""}
+      <div class="links">
+        ${apks.map(a => `<a class="dl" href="${esc(a.url)}">下载 ${esc(a.name || "APK")}${a.size ? " · " + (a.size / 1048576).toFixed(1) + "MB" : ""}</a>`).join(" ")}
+        ${r.docs ? `<a href="${esc(r.docs.plan)}">方案</a><a href="${esc(r.docs.prototype)}">原型</a><a href="${esc(r.docs.testcase)}">测试用例</a><a href="${esc(r.docs.report)}">测试报告</a>` : ""}
+      </div>
+    </div>
+  </div>`;
+}
+
+function drawQR(cv) {
+  try {
+    const url = cv.dataset.url;
+    const q = qrcode(0, "M");
+    q.addData(url); q.make();
+    const n = q.getModuleCount(), size = 92, cell = size / n;
+    cv.style.width = size + "px"; cv.style.height = size + "px";
+    cv.width = size * 2; cv.height = size * 2;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = "#000";
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++)
+      if (q.isDark(y, x)) ctx.fillRect(x * cell * 2, y * cell * 2, cell * 2, cell * 2);
+  } catch (e) {}
+}
+</script>
+</body>
+</html>
