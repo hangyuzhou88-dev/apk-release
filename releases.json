@@ -1,14 +1,5 @@
 {
   "generatedAt": "2026-12-05T00:00:00Z",
   "note": "本文件由发版脚本自动生成，请勿手改。",
-  "projects": [],
-  "prototypes": [
-    {
-      "name": "pingfen",
-      "title": "对线改版 v4 可交互原型",
-      "desc": "序列页 / Tab 精选 / 揭晓 / 头条入口 / 埋点看板",
-      "file": "prototypes/pingfen-debate-v4.html",
-      "updated": "2026-12-05"
-    }
-  ]
+  "projects": []
 }
